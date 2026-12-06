@@ -15,6 +15,14 @@
 - 正式返修须对全部必答条目逐条标记**已改位置**或说明**未采纳理由**，并回应主编最终要求；补齐后提交生成**新不可变稿与新评审轮**；旧报告永远引用旧稿，不自动算作新轮两份报告。未补齐的逐点回复可保存不可提交。
 - 作者撤稿后不再接收新正式意见，未完邀约/任务关闭；退出任务的晚交明确归属并标非正规；已开放内容保留交付说明，不宣称能远程收回。
 - 主编可变更责任编辑，**旧编辑对该稿的接口权限即时回收**。
+- **署名变更办理（成包确认协议）**：送审后增删作者、调序、更换通讯作者、机构更正走统一的确认包——
+  确认范围覆盖**旧名单 ∪ 拟定名单**（被删除的人也要确认），机构更正同样让整包全体确认；同一自然人多个账号只算一人。
+  首次确认前设**≤48h 收集窗**合并兼容请求，合并后每人只确认一次完整名单；矛盾请求（如分别要求不同人排第一）拒绝合包。
+  已发出的包内容**冻结（指纹）**，不可悄悄拼入新内容；任何一人拒绝 / 内容变动 / 请求撤回都不得用旧同意生效；
+  缺证/失联转**待补证**，绝不把超时视为赞成；编辑核查贡献与证明资料、收到全员同意后才可批准生效；
+  批准写入**只增不改**的正式名单快照，页面严格区分“申请中的名单”与“已经批准的名单”。
+  通讯作者变更生效时未提交返修草稿交接到新负责人（原作者历史意见保留），离开名单者不再取得后续作者区材料，
+  旧下载链接按新名单重核身份权限；仅机构更正不重启评审，新增实质贡献改变正文则另要求新稿与对应评审轮（署名批准≠内容通过）。
 - 内置**可推进模拟日历**，所有业务时间戳由模拟时钟产生，可确定性复现“第2日合并建议 → 第3日试改 → 第5日保留意见与主编裁决 → 第6日正式返修 → 第8日新轮接收”的样例时序。
 
 ---
@@ -89,6 +97,7 @@ bash /workspace/157/scripts/verify.sh
 | 用户名 | 角色 | 姓名 | 机构 / 说明 |
 | --- | --- | --- | --- |
 | `linzy` | 通讯作者 | 林知远 | 星辰大学计算机学院；样例稿 J2026-001 作者 |
+| `shenlan` | 共同通讯作者 | 沈澜 | 云岭大学信息管理学院；样例稿 J2026-001 共同通讯（用于署名变更演练的“B 机构更正/通讯变更”） |
 | `editor_chen` | 责任编辑 | 陈砚秋 | 《图情学报》编辑部；J2026-001 当前责任编辑 |
 | `editor_gu` | 责任编辑 | 顾怀瑾 | 用于“责任编辑换人后权限回收”演练 |
 | `chief_zhou` | 主编 | 周明衡 | 分派编辑、查阅全部报告、签发决定 |
@@ -129,23 +138,42 @@ bash /workspace/157/scripts/verify.sh
 - **责任编辑换人回收**：`chief_zhou` 把稿件改派 `editor_gu` 后，`editor_chen` 访问该稿所有编辑接口均 403、队列中消失；`editor_gu` 正常。
 - **旧轮报告误挂新稿 / 匿名夹带 / 保密泄漏**：测试与黄金走查均有断言；作者角色遍历全部可访问接口（含 `/api/demo/events` 时间线）扫描保密标记与审稿人/作者真实姓名。
 
+### 署名变更办理（成包协议）手工走查
+
+种子稿 J2026-001 的**已批准名单**为 A/B 共同署名（林知远 primary 通讯、沈澜共同通讯）。登录 `linzy` →「署名变更」标签：
+
+1. **发起申请**：选“增加作者”，填姓名“周楚”、机构“海岳大学”、贡献说明与证明资料，点“提交进入收集窗”。此时**已批准名单不变**，申请只出现在“申请中的名单”。
+2. **收集窗合并**（`editor_chen` →「署名变更办理」）：可预览收集窗内请求与合并后的拟定名单；兼容请求合并，点“结束收集窗 · 合并发出确认包”。确认范围 = 旧名单 ∪ 拟定名单（被删除的人也在内，如 3 人）。
+3. **身份邀请绑定**：拟新增的“周楚”本地无账号时显示“待身份邀请绑定”；编辑补建/邀请后按自然人 `p:周楚` 绑定，同一人多个账号只算一人。
+4. **自确认 / 拒绝**：各相关人在「署名变更」页确认**整份**拟议署名（不是只勾通讯）；任一人拒绝则整包不生效、须重新发起；拒绝理由进入留档。
+5. **核查与批准**（`editor_chen`）：点“核查贡献与证明资料”，全员同意后“批准生效”。未全员同意（含待补证）时批准被 409 拒绝——**缺证/失联不以超时视为赞成**。
+6. **区分名单**：页面「已批准名单」（绿）与「申请中名单」（橙）分开呈现；主编 `chief_zhou` 在稿件页只读可见同一视图，不把申请中的名单当作已批准。
+7. **通讯变更交接**：若已存在未提交的返修草稿，通讯作者变更生效后出现“交接单”，新通讯作者可“接管”（原作者历史回复原文保留、不覆写）；被移出名单的账号再读作者区接口返回 403（旧下载链接重核）。
+8. **仅机构更正**不重启评审；编辑认定新增实质贡献改变正文时以 `restart_review=true` 批准，另要求新稿与对应评审轮（**署名批准 ≠ 内容通过**）。
+
+自动化演示两种组织办法的确认次数差异：`scripts/authorship_walkthrough.py`（逐案串行 6 次确认 vs 收集窗合包 3 次确认；并验证矛盾排序请求拒绝合包、新增 C 不在第 0 日生效）。
+
 ---
 
 ## 五、验证方式与已实际执行的验证结果
 
 所有验证均在本容器内真实执行（Python 虚拟环境 + Node 构建），结论只记录实际跑过的命令与结果。
 
-1. **后端自动化测试**（pytest，含并发、权限、状态机、安全隔离）：
+1. **后端自动化测试**（pytest，含并发、权限、状态机、安全隔离、署名成包协议）：
 
    ```bash
    cd /workspace/157/backend
    .venv/bin/python -m pytest tests/ -q
-   # 结果：13 passed（约 17s）
+   # 结果：32 passed（约 40s）
    ```
 
    覆盖：黄金剧本 73 项断言（`test_golden.py`）、最后一席并发竞争与幂等（`test_seat_race.py`）、
    超时/撤回、退出补席与晚交归属、失效已开放报告的可见性与必答项排除、决定前撤稿、
-   编辑换人 403 回收、审稿人匿名视图与时间线脱敏、匿名门硬拦截、时钟不可回退。
+   编辑换人 403 回收、审稿人匿名视图与时间线脱敏、匿名门硬拦截、时钟不可回退；
+   以及署名成包协议（`test_authorship.py`，19 个用例）：逐案 vs 合包确认次数、新增C非第0日生效、
+   矛盾排序拒绝合包、拒绝/撤回/内容变动阻断生效、删除者仍在确认范围、失联/待补证不按超时算赞成、
+   冻结指纹防悄悄拼入、同一人多账号去重、离开名单 403、返修草稿交接与历史意见保留、
+   仅机构更正不重启评审、署名批准≠内容通过。
 
 2. **黄金样例端到端走查（ASGI TestClient，独立 SQLite）**：
 
@@ -164,20 +192,30 @@ bash /workspace/157/scripts/verify.sh
    # 结果：LIVE HTTP 走查：73 项检查，失败 0 项
    ```
 
-4. **前端类型检查 + 生产构建**：
+4. **署名变更成包协议走查**（独立 SQLite，记录实际确认任务与等待）：
+
+   ```bash
+   cd /workspace/157/backend
+   .venv/bin/python ../scripts/authorship_walkthrough.py
+   # 结果：署名变更走查完成：8 项检查，失败 0 项
+   #   逐案串行：加C（3人确认）+ 更正机构（第1日再3人确认）= 6 次；新增C获批前不生效
+   #   收集窗合并：两项兼容请求合一包 = 3 次；矛盾排序请求被拒绝合包
+   ```
+
+5. **前端类型检查 + 生产构建**：
 
    ```bash
    cd /workspace/157/frontend
    /opt/node-22/bin/npm run build
    # 结果：tsc 严格检查通过；vite 构建成功
-   #   dist/index.html 0.41 kB；assets/index-*.css 16.54 kB；assets/index-*.js 235.29 kB（gzip 76.26 kB）
+   #   dist/index.html 0.42 kB；assets/index-*.css 16.54 kB；assets/index-*.js 252.97 kB（gzip 81.25 kB）
    ```
 
-5. **实时服务冒烟**：启动 `uvicorn app.main:app --port 8000` 后实测：
+6. **实时服务冒烟**：启动 `uvicorn app.main:app --port 8000` 后实测：
    `GET /api/health` → 200；`GET /` → 返回构建后的 `index.html`；`/assets/index-*.js` → 200；
    `POST /api/auth/login`（linzy/chief_zhou）→ 签发令牌；`GET /api/author/manuscripts`、`GET /api/chief/editors` 带令牌返回正确数据。
 
-一键复跑上述 1、2、4：`bash /workspace/157/scripts/verify.sh`。
+一键复跑上述 1、2、4、5：`bash /workspace/157/scripts/verify.sh`。
 
 ---
 
@@ -192,6 +230,7 @@ bash /workspace/157/scripts/verify.sh
 ├── scripts/
 │   ├── walkthrough.py          # 黄金剧本（TestClient，逐日日志 + 73 断言）
 │   ├── live_walkthrough.py    # 对真实 uvicorn 的 HTTP 走查适配器
+│   ├── authorship_walkthrough.py  # 署名成包协议：逐案 6 次 vs 合包 3 次确认
 │   └── verify.sh              # 一键复跑测试/走查/前端构建
 ├── backend/
 │   ├── requirements.txt
@@ -204,15 +243,17 @@ bash /workspace/157/scripts/verify.sh
 │   │   ├── schemas.py / serializers.py / deps.py / visibility.py
 │   │   ├── anonymity.py        # 身份夹带扫描（实名/机构/邮箱/电话/身份栏目）
 │   │   ├── services.py         # 状态机与全部业务规则（原子占席、发放、完整性、撤稿、换人）
-│   │   ├── seed.py             # 9 个虚构账号 + 样例正文/图表/回避表
+│   │   ├── authorship.py       # 署名变更成包确认协议（收集窗/冻结指纹/确认范围/交接/批准）
+│   │   ├── errors.py           # WorkflowError（服务与署名模块共用）
+│   │   ├── seed.py             # 10 个虚构账号 + 样例正文/图表/回避表 + 已批准署名基线
 │   │   ├── scenario.py         # 可复用黄金剧本驱动（73 检查）
-│   │   └── routers/            # auth / demo / author / editor / reviewer / chief
-│   └── tests/                 # pytest 13 个用例
+│   │   └── routers/            # auth / demo / author / authorship / editor / reviewer / chief
+│   └── tests/                 # pytest 32 个用例（含 test_authorship 19 个）
 └── frontend/
     ├── package.json / vite.config.ts / tsconfig.json / index.html
     └── src/
         ├── main.tsx / App.tsx / api.ts / auth.tsx / styles.css
-        ├── components/         # ui.tsx（徽章/卡片/标签页/模态/useAsync）、Figures.tsx
+        ├── components/         # ui.tsx、Figures.tsx、Authorship.tsx（署名成包 UI）
         └── pages/             # Login、CalendarPage、AuthorDashboard/Detail、
                                # EditorDashboard/Detail、ReviewerDashboard/Detail、
                                # ChiefDashboard/ChiefWorkspace

@@ -108,6 +108,19 @@ export const DECISION_LABELS: Record<string, string> = {
 export const RECOMMEND_LABELS: Record<string, string> = {
   accept: '接收', revise: '返修', reject: '拒稿',
 }
+export const CHANGE_KIND_LABELS: Record<string, string> = {
+  add_author: '增加作者', remove_author: '删除作者', reorder: '调整署序',
+  change_corresponding: '更换通讯作者', affiliation_fix: '机构更正',
+}
+export const CHANGE_STATUS_COLOR: Record<string, string> = {
+  draft: 'gray', collecting: 'orange', package_open: 'blue', applied: 'green',
+  cancelled: 'gray', rejected: 'red', withdrawn: 'gray',
+}
+export const PKG_STATUS_COLOR: Record<string, string> = {
+  draft: 'gray', awaiting_signatures: 'orange', all_confirmed: 'blue',
+  changes_pending: 'blue', applied: 'green', superseded: 'gray',
+  cancelled: 'gray', rejected: 'red', withdrawn: 'gray', lapsed: 'gray',
+}
 export function decisionLabel(v: string | null | undefined): string {
   return (v && DECISION_LABELS[v]) || v || ''
 }

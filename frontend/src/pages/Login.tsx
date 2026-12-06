@@ -6,6 +6,7 @@ import { Button, Field, Banner } from '../components/ui'
 
 const DEMO_ACCOUNTS = [
   { username: 'linzy', role: '通讯作者', name: '林知远' },
+  { username: 'shenlan', role: '共同通讯作者', name: '沈澜' },
   { username: 'editor_chen', role: '责任编辑', name: '陈砚秋' },
   { username: 'editor_gu', role: '责任编辑（换人演练）', name: '顾怀瑾' },
   { username: 'chief_zhou', role: '主编', name: '周明衡' },

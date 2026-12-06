@@ -3,8 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { get, post, errText, ASG_STATUS_COLOR, DECISION_LABELS } from '../api'
 import { Banner, Button, Card, Empty, Loading, Modal, StatusPill, Tabs, useAsync } from '../components/ui'
 import { DocText, FigureList } from '../components/Figures'
+import { ApprovedVsProposed, EditorPackagePanel } from '../components/Authorship'
 
-type TabKey = 'overview' | 'candidates' | 'reports' | 'recommend'
+type TabKey = 'overview' | 'candidates' | 'reports' | 'recommend' | 'authorship'
 
 const REC_LABEL: Record<string, string> = { accept: '接收倾向', minor_revise: '小修', major_revise: '大修', reject: '拒稿' }
 
@@ -54,6 +55,7 @@ export default function EditorDetail() {
         { key: 'candidates', label: '候选核准 / 邀约席位', count: round?.assignments?.length },
         { key: 'reports', label: '报告审看 / 逐份发放', count: round?.reports?.length },
         { key: 'recommend', label: '处理建议 / 决定跟踪' },
+        { key: 'authorship', label: '署名变更办理', count: (d.authorship?.collecting_requests?.length || d.authorship?.open_package) ? 1 : undefined },
       ]} />
 
       {tab === 'overview' && <OverviewTab d={d} run={run} busy={busy} />}
@@ -63,6 +65,12 @@ export default function EditorDetail() {
       )}
       {tab === 'reports' && <ReportsTab round={round} run={run} busy={busy} />}
       {tab === 'recommend' && <RecommendTab d={d} round={round} run={run} busy={busy} />}
+      {tab === 'authorship' && (
+        <div>
+          <ApprovedVsProposed authorship={d.authorship} />
+          <EditorPackagePanel mid={mid} authorship={d.authorship} onChanged={m.reload} />
+        </div>
+      )}
 
       <Modal open={!!reasonModal} title={reasonModal?.title || ''} onClose={() => setReasonModal(null)}>
         <ReasonForm onCancel={() => setReasonModal(null)} onSubmit={async (reason) => {

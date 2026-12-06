@@ -103,3 +103,112 @@ SIM_BASE_ISO = "2026-03-02T09:00:00"
 
 # 邀请回复时限（模拟天）
 INVITATION_DEADLINE_DAYS = 5
+
+# ---------------------------------------------------------------- 署名变更
+# 确认包组织办法：本系统只采用一种“成包协议”——
+# 首次发起确认前设一个最长两日（48 小时）的收集窗，窗口内兼容请求合并进同一确认包，
+# 包内全体相关人一次性确认整份名单；参与合并的请求各自保留来源、拒绝理由与生效去向。
+AUTH_COLLECTION_WINDOW_HOURS = 48
+AUTH_BUNDLE_CAP = 5
+
+# 请求类型
+CHG_ADD = "add_author"
+CHG_REMOVE = "remove_author"
+CHG_REORDER = "reorder"
+CHG_CORRESPONDING = "change_corresponding"
+CHG_AFFILIATION = "affiliation_fix"
+CHG_TYPE_LABELS = {
+    CHG_ADD: "增加作者",
+    CHG_REMOVE: "删除作者",
+    CHG_REORDER: "调整署序",
+    CHG_CORRESPONDING: "更换通讯作者",
+    CHG_AFFILIATION: "机构更正",
+}
+
+# 申请状态
+APD_DRAFT = "draft"
+APD_COLLECTING = "collecting"        # 已提交，落在收集窗内，等待并入确认包
+APD_PACKAGE_OPEN = "package_open"    # 已并入/已发起确认包，等待全员确认
+APD_APPLIED = "applied"              # 已随确认包正式生效
+APD_CANCELLED = "cancelled"          # 申请人放弃
+APD_REJECTED = "rejected"            # 编辑驳回
+APD_WITHDRAWN = "withdrawn"          # 申请人撤回
+APD_STATUS_LABELS = {
+    APD_DRAFT: "草稿",
+    APD_COLLECTING: "收集中（等待合并入确认包）",
+    APD_PACKAGE_OPEN: "已并入确认包（待全员确认）",
+    APD_APPLIED: "已生效",
+    APD_CANCELLED: "已放弃",
+    APD_REJECTED: "已驳回",
+    APD_WITHDRAWN: "已撤回",
+}
+
+# 确认包状态（stage 指定当前所处阶段，供页面区分“申请中”与“已批准”）
+PKG_STAGE_APPLICATION = "application"   # 申请中（草稿/收集/待确认）
+PKG_STAGE_APPROVAL = "approval"         # 待批准（全员已同意，待编辑核查与批准）
+PKG_STAGE_EFFECTIVE = "effective"       # 已批准生效
+
+PKG_DRAFT = "draft"
+PKG_AWAITING = "awaiting_signatures"    # 已发确认，等待全部相关人
+PKG_ALL_CONFIRMED = "all_confirmed"     # 全员同意，待编辑检查批准
+PKG_CHANGES_PENDING = "changes_pending" # 生效后又收到新请求（申请中）
+PKG_APPLIED = "applied"                 # 已批准生效
+PKG_SUPERSEDED = "superseded"           # 被后续确认包正式取代（历史，附件仍可引用）
+PKG_CANCELLED = "cancelled"
+PKG_REJECTED = "rejected"
+PKG_WITHDRAWN = "withdrawn"
+PKG_LAPSED = "lapsed"                   # 曾批准，后被后案撤回（历史）
+
+PKG_STATUS_LABELS = {
+    PKG_DRAFT: "草稿",
+    PKG_AWAITING: "待全员确认",
+    PKG_ALL_CONFIRMED: "全员已同意 · 待编辑核查批准",
+    PKG_CHANGES_PENDING: "已生效 · 有新的变更请求办理中",
+    PKG_APPLIED: "已批准生效（当前名单）",
+    PKG_SUPERSEDED: "已被后续核对取代（历史名单）",
+    PKG_CANCELLED: "已放弃",
+    PKG_REJECTED: "已驳回/未获全员同意，未生效",
+    PKG_WITHDRAWN: "已撤回，未生效",
+    PKG_LAPSED: "曾生效，后因撤回不再有效",
+}
+
+
+def pkg_stage(status: str) -> str:
+    if status in (PKG_DRAFT, PKG_AWAITING, PKG_CHANGES_PENDING):
+        return PKG_STAGE_APPLICATION
+    if status in (PKG_ALL_CONFIRMED,):
+        return PKG_STAGE_APPROVAL
+    if status in (PKG_APPLIED, PKG_SUPERSEDED, PKG_LAPSED):
+        return PKG_STAGE_EFFECTIVE
+    return PKG_STAGE_APPLICATION
+
+
+# 确认包内各自然人状态
+SG_LINKED = "linked"                 # 已与本地账号绑定，等待确认
+SG_CONFIRMED = "confirmed"
+SG_REJECTED = "rejected"
+SG_AWAITING_INVITE = "awaiting_invite"  # 尚未通过身份邀请绑定账号
+SG_REPLACED = "replaced"             # 已发出包后被新一轮拟名单排除，须重新确认
+SG_LEFT = "left"                     # 离开作者团队
+SG_STATUS_LABELS = {
+    SG_LINKED: "待确认（已绑定账号）",
+    SG_CONFIRMED: "已确认",
+    SG_REJECTED: "已拒绝",
+    SG_AWAITING_INVITE: "待身份邀请绑定账号",
+    SG_REPLACED: "已不在本轮拟名单（须重新确认才可恢复）",
+    SG_LEFT: "已离开作者团队",
+}
+
+# 正式作者身份快照（approved authorship）
+ROLE_CORRESPONDING = "corresponding"
+ROLE_COAUTHOR = "coauthor"
+
+# 返修办理交接单状态
+HO_DRAFT = "draft"
+HO_HANDED_OVER = "handed_over"
+HO_NO_LONGER_AUTHOR = "no_longer_author"
+HO_STATUS_LABELS = {
+    HO_DRAFT: "未提交（草稿，原作者意见保留）",
+    HO_HANDED_OVER: "已交接给新通讯作者",
+    HO_NO_LONGER_AUTHOR: "不在新名单，不再取得后续作者区材料",
+}

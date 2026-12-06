@@ -26,6 +26,7 @@ DEMO_PASSWORD = "Demo@2026"
 ACCOUNTS = [
     # username, 角色, 姓名, 机构, 职称, 专业方向
     ("linzy", "author", "林知远", "星辰大学计算机学院", "副教授（通讯作者）", ["信息可视化", "学术传播"]),
+    ("shenlan", "author", "沈澜", "云岭大学信息管理学院", "教授（共同通讯作者）", ["信息管理", "科学计量"]),
     ("editor_chen", "editor", "陈砚秋", "《图情学报》编辑部", "责任编辑", ["信息可视化", "科学计量", "学术出版"]),
     ("editor_gu", "editor", "顾怀瑾", "《图情学报》编辑部", "责任编辑", ["人机交互", "期刊编务"]),
     ("chief_zhou", "chief", "周明衡", "《图情学报》", "主编 / 教授", ["科学计量学", "学术评价"]),
@@ -284,6 +285,23 @@ def seed_all(db: Session, reset: bool = False) -> dict:
         at=now, day_index=1, type="submit", title="作者投稿 J2026-001",
         detail=f"通讯作者 {author.display_name}（{author.institution}）提交匿名正文与 {len(FIGURES)} 项图表清单。",
         actor_id=author.id, actor_name=author.display_name, role="author", manuscript_id=m.id,
+    ))
+
+    # 署名基线：投稿时已批准的正式作者名单（只增不改的 AuthorApproval 快照）。
+    # 样例为 A/B 共同署名稿（林知远 primary 通讯、沈澜共同通讯），便于演练“新增C/机构更正”。
+    from app.models import AuthorApproval
+    baseline_authors = [
+        {"person_key": "p:林知远", "name": "林知远", "affiliation": "星辰大学计算机学院",
+         "role": "corresponding", "contribution": "研究设计、数据分析与论文撰写（通讯作者）",
+         "user_id": author.id, "from_request": None},
+        {"person_key": "p:沈澜", "name": "沈澜", "affiliation": "云岭大学信息管理学院",
+         "role": "corresponding", "contribution": "研究框架、实验设计与图表编码（共同通讯作者）",
+         "user_id": users["shenlan"].id, "from_request": None},
+    ]
+    db.add(AuthorApproval(
+        manuscript_id=m.id, package_id=None,
+        authors_json=json.dumps(baseline_authors, ensure_ascii=False),
+        corresponding_user_id=author.id, status="active", approved_by_id=chief.id, approved_at=now,
     ))
     db.commit()
     info = {"skipped": False, "manuscript_id": m.id, "accounts": [a[0] for a in ACCOUNTS],

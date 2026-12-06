@@ -400,3 +400,136 @@ class PrepDraftVersion(Base):
     at = Column(String(32), nullable=False)
 
     draft = relationship("PrepDraft", back_populates="versions")
+
+
+# ---------------------------------------------------------------- 署名变更（成包协议）
+
+class AuthorChangeRequest(Base):
+    """署名变更申请：每一项请求独立留档（来源、类型、说明、拒绝理由、生效去向）。
+
+    请求可以单独发起，也可以被收集窗合并进确认包；无论是否合并，
+    本表这一行都由发起人拥有，编辑另行决定接受/驳回。
+    """
+    __tablename__ = "author_change_requests"
+
+    id = Column(Integer, primary_key=True)
+    manuscript_id = Column(Integer, ForeignKey("manuscripts.id"), nullable=False, index=True)
+    requested_by_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    kind = Column(String(24), nullable=False, index=True)     # add_author / remove_author / reorder / change_corresponding / affiliation_fix
+    note = Column(Text, default="")                           # 申请人说明
+    reason = Column(Text, default="")                         # 增删作者原因、排序/通讯责任变更的说明
+
+    # 申请目标（按类型取用，结构化保存以便逐项生效）
+    target_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)   # add_author 拟新增账号（可为空，走邀请）
+    target_name = Column(String(64), default="")
+    target_affiliation = Column(String(128), default="")
+    target_role = Column(String(24), default="")              # corresponding / coauthor
+    order_json = Column(Text, default="[]")                   # reorder：有序姓名列表
+    from_order_json = Column(Text, default="[]")              # 变更前有序名单（快照）
+    add_role = Column(String(24), default="")                 # add_author 拟授予角色
+    add_contribution = Column(Text, default="")               # 贡献说明
+    add_corresponding_duty = Column(Text, default="")         # 通讯责任（若新增为通讯作者）
+    target_old_affiliation = Column(String(128), default="")  # 机构更正：原机构
+    target_new_affiliation = Column(String(128), default="")  # 机构更正：新机构
+    remove_reason = Column(Text, default="")                  # 删除作者原因
+    supporting = Column(Text, default="")                     # 证明资料（本地虚构文本）
+    evidence_note = Column(Text, default="")                  # 编辑核查记录
+
+    status = Column(String(24), nullable=False, default="draft", index=True)
+    package_id = Column(Integer, ForeignKey("author_change_packages.id"), nullable=True, index=True)
+    decision_reason = Column(Text, default="")                # 编辑驳回/批准说明
+    applied_to_approval_id = Column(Integer, nullable=True)   # 生效去向：写入的 approved 快照 id
+    superseded_by_request_id = Column(Integer, nullable=True) # 被申请人撤回，由后续请求取代
+    created_at = Column(String(32), nullable=False)
+    updated_at = Column(String(32), nullable=False)
+
+
+class AuthorChangePackage(Base):
+    """确认包：一份完整、有序的拟定名单，以及确认发起时刻的基线名单。
+
+    - approved_json 为发起时已批准的名单快照（确认只针对该基线 + 拟定名单）；
+    - 全员确认后由编辑核查批准，写入 AuthorApproval 正式生效；
+    - 包一旦发出，approve_json 与 signature 范围冻结：新请求另起确认包，不偷偷拼入。
+    """
+    __tablename__ = "author_change_packages"
+
+    id = Column(Integer, primary_key=True)
+    manuscript_id = Column(Integer, ForeignKey("manuscripts.id"), nullable=False, index=True)
+    seq = Column(Integer, nullable=False)                     # 第几个确认包（同一稿件内递增）
+    status = Column(String(24), nullable=False, default="draft", index=True)
+    stage = Column(String(16), nullable=False, default="application")  # application / approval / effective
+    channel = Column(String(24), nullable=False, default="consolidated")  # consolidated（收集窗合并）
+
+    approved_json = Column(Text, nullable=False, default="[]")   # 发起时已批准的名单基线
+    proposed_json = Column(Text, nullable=False, default="[]")   # 拟定的有序名单（唯一目标）
+    signatures_json = Column(Text, default="[]")                 # 签名时须确认的自然人快照（冻结）
+    changes_json = Column(Text, default="[]")                    # 本包涉及变更请求 id 列表（来源可溯）
+    contribution_json = Column(Text, default="[]")               # 各人贡献说明
+    corresponding_duty_json = Column(Text, default="{}")         # 通讯责任说明
+
+    window_opened_at = Column(String(32), nullable=True)         # 收集窗开启
+    window_closes_at = Column(String(32), nullable=True)         # 收集窗关闭
+    issued_at = Column(String(32), nullable=True)                # 确认包正式发出
+    applied_at = Column(String(32), nullable=True)               # 编辑批准生效
+    approved_by_id = Column(Integer, nullable=True)              # 批准编辑
+    content_hash = Column(String(64), default="")                # 冻结内容指纹（防止悄悄改内容）
+    note = Column(Text, default="")
+    created_at = Column(String(32), nullable=False)
+    updated_at = Column(String(32), nullable=False)
+
+    signatures = relationship("AuthorPackageSignature", back_populates="package",
+                              order_by="AuthorPackageSignature.id")
+
+
+class AuthorPackageSignature(Base):
+    """确认包内每个自然人的确认状态。同一自然人多个账号只算一人（person_key）。"""
+    __tablename__ = "author_package_signatures"
+
+    id = Column(Integer, primary_key=True)
+    package_id = Column(Integer, ForeignKey("author_change_packages.id"), nullable=False, index=True)
+    person_key = Column(String(80), nullable=False, index=True)   # 规范化自然人键
+    display_name = Column(String(64), nullable=False)
+    affiliation = Column(String(128), default="")
+    role = Column(String(24), default="")                    # corresponding / coauthor
+    in_old_list = Column(Boolean, default=False, nullable=False)
+    in_proposed_list = Column(Boolean, default=False, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # 绑定到的本地账号
+    status = Column(String(24), nullable=False, default="linked", index=True)
+    reason = Column(Text, default="")                        # 拒绝理由 / 离开作者团队等
+    responded_at = Column(String(32), nullable=True)
+
+    package = relationship("AuthorChangePackage", back_populates="signatures")
+
+    __table_args__ = (
+        UniqueConstraint("package_id", "person_key", name="uq_pkg_person"),
+    )
+
+
+class AuthorApproval(Base):
+    """正式生效的作者署名快照：只增不改。页面用来区分“申请中的名单”与“已经批准的名单”。"""
+    __tablename__ = "author_approvals"
+
+    id = Column(Integer, primary_key=True)
+    manuscript_id = Column(Integer, ForeignKey("manuscripts.id"), nullable=False, index=True)
+    package_id = Column(Integer, ForeignKey("author_change_packages.id"), nullable=True)  # 基线快照可为空
+    authors_json = Column(Text, nullable=False, default="[]")    # 有序名单（含机构/角色/贡献）
+    corresponding_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    status = Column(String(24), nullable=False, default="active", index=True)  # active / superseded / lapsed
+    approved_by_id = Column(Integer, nullable=True)
+    approved_at = Column(String(32), nullable=False)
+
+
+class RevisionHandoff(Base):
+    """未提交返修回复的交接单：通讯作者变更生效时，把草稿交接到新负责人；
+    原作者本人在旧包上的历史意见保留（不修改其历史数据）。"""
+    __tablename__ = "revision_handoffs"
+
+    id = Column(Integer, primary_key=True)
+    manuscript_id = Column(Integer, ForeignKey("manuscripts.id"), nullable=False, index=True)
+    package_id = Column(Integer, ForeignKey("revision_packages.id"), nullable=False, index=True)
+    from_user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    to_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    status = Column(String(24), nullable=False, default="draft", index=True)
+    memo = Column(Text, default="")
+    created_at = Column(String(32), nullable=False)
+    handed_at = Column(String(32), nullable=True)

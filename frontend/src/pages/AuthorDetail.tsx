@@ -3,8 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { get, post, put, errText, MS_STATUS_COLOR, DECISION_COLOR } from '../api'
 import { Banner, Button, Card, Empty, Loading, StatusPill, Tabs, useAsync } from '../components/ui'
 import { DocText, FigureList } from '../components/Figures'
+import { ApprovedVsProposed, AuthorChangeForm, MySignaturePanel } from '../components/Authorship'
 
-type TabKey = 'progress' | 'opinions' | 'prep' | 'revision' | 'decision'
+type TabKey = 'progress' | 'opinions' | 'prep' | 'revision' | 'decision' | 'authorship'
 
 export default function AuthorDetail() {
   const { id } = useParams()
@@ -41,6 +42,7 @@ export default function AuthorDetail() {
         { key: 'prep', label: '准备稿（试改）', count: d.prep_drafts.length },
         { key: 'revision', label: '正式返修', count: reqCount || undefined },
         { key: 'decision', label: '决定信', count: d.decisions.length },
+        { key: 'authorship', label: '署名变更', count: (d.my_signatures?.length || d.authorship?.open_package ? 1 : undefined) },
       ]} />
 
       {tab === 'progress' && <ProgressTab d={d} events={ev.data?.events || []} />}
@@ -48,6 +50,7 @@ export default function AuthorDetail() {
       {tab === 'prep' && <PrepTab d={d} onChanged={m.reload} />}
       {tab === 'revision' && <RevisionTab d={d} mid={mid} onChanged={m.reload} />}
       {tab === 'decision' && <DecisionTab d={d} />}
+      {tab === 'authorship' && <AuthorshipTab d={d} mid={mid} onChanged={m.reload} />}
     </div>
   )
 }
@@ -403,9 +406,79 @@ function RevisionTab({ d, mid, onChanged }: { d: any; mid: number; onChanged: ()
   )
 }
 
+/* ---------------- 署名变更 ---------------- */
+function AuthorshipTab({ d, mid, onChanged }: { d: any; mid: number; onChanged: () => void }) {
+  return (
+    <div>
+      <MySignaturePanel mid={mid} mySignatures={d.my_signatures || []} onChanged={onChanged} />
+      <ApprovedVsProposed authorship={d.authorship} />
+      {d.can_initiate_change && <AuthorChangeForm mid={mid} onChanged={onChanged} />}
+      {d.authorship?.handoffs?.length > 0 && (
+        <Card title="返修草稿交接记录（通讯作者变更生效时）">
+          {d.authorship.handoffs.map((h: any) => (
+            <div key={h.id} className="opinion" style={{ marginBottom: 8 }}>
+              <div className="opinion-body">
+                <div className="small">
+                  返修包 #{h.package_id}：{h.status_label} · 由 {h.from?.display_name || '—'} → {h.to?.display_name || '—'}
+                  {h.handed_at && <> · 交接于 {h.handed_at.replace('T', ' ')}</>}
+                </div>
+                {h.memo && <div className="small muted">{h.memo}</div>}
+                {h.status === 'draft' && h.to && <HandoffAcceptButton handoffId={h.id} onChanged={onChanged} />}
+              </div>
+            </div>
+          ))}
+        </Card>
+      )}
+      <AuthorshipRequestHistory authorship={d.authorship} />
+    </div>
+  )
+}
+
+function HandoffAcceptButton({ handoffId, onChanged }: { handoffId: number; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const accept = async () => {
+    setBusy(true); setMsg('')
+    try { await post(`/authorship/handoffs/${handoffId}/submit`, { memo: '已确认接管未提交返修草稿' }); setMsg('已接管'); onChanged() }
+    catch (e) { setMsg(errText(e)) } finally { setBusy(false) }
+  }
+  return (
+    <div className="action-bar">
+      {msg && <span className="small">{msg}</span>}
+      <Button size="sm" variant="secondary" disabled={busy} onClick={accept}>接管未提交返修草稿（原作者历史意见保留）</Button>
+    </div>
+  )
+}
+
+function AuthorshipRequestHistory({ authorship }: { authorship: any }) {
+  const hist = authorship?.request_history || []
+  if (!hist.length) return null
+  return (
+    <Card title="署名变更申请历史（含拒绝理由、来源与正式生效去向）">
+      <div className="table-wrap">
+        <table className="data">
+          <thead><tr><th>#</th><th>类型</th><th>目标</th><th>来源</th><th>状态</th><th>拒绝/说明</th><th>生效去向</th></tr></thead>
+          <tbody>
+            {hist.map((r: any) => (
+              <tr key={r.id}>
+                <td>{r.id}</td>
+                <td className="small">{r.kind_label}</td>
+                <td className="small">{r.target_name || (r.order && r.order.join('，')) || '—'}</td>
+                <td className="small">{r.requested_by?.display_name || '—'}</td>
+                <td><StatusPill label={r.status_label} color={r.status === 'applied' ? 'green' : r.status === 'rejected' || r.status === 'withdrawn' ? 'red' : 'gray'} /></td>
+                <td className="small muted">{r.decision_reason || r.reason || '—'}</td>
+                <td className="small">{r.applied_to_approval_id ? `批准快照#${r.applied_to_approval_id}` : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}
+
 /* ---------------- 决定信 ---------------- */
-function DecisionTab({ d }: { d: any }) {
-  if (!d.decisions.length) return <Card><Empty text="主编尚未签发决定。责任编辑须在两份有效报告齐备后提出建议，主编确认后决定信才会出现在这里。" /></Card>
+function DecisionTab({ d }: { d: any }) {  if (!d.decisions.length) return <Card><Empty text="主编尚未签发决定。责任编辑须在两份有效报告齐备后提出建议，主编确认后决定信才会出现在这里。" /></Card>
   return (
     <div>
       {d.decisions.map((dec: any, i: number) => (

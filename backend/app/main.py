@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.database import init_db
-from app.routers import author, auth, chief, demo, editor, reviewer
+from app.routers import author, auth, authorship as authorship_router, chief, demo, editor, reviewer
 from app.services import WorkflowError
 
 app = FastAPI(
@@ -62,6 +62,7 @@ def health():
 app.include_router(auth.router)
 app.include_router(demo.router)
 app.include_router(author.router)
+app.include_router(authorship_router.router)
 app.include_router(editor.router)
 app.include_router(reviewer.router)
 app.include_router(chief.router)

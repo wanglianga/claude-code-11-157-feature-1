@@ -104,5 +104,53 @@ class WithdrawIn(BaseModel):
     reason: str = ""
 
 
+class AuthorChangeRequestIn(BaseModel):
+    """署名变更申请（写入一项请求；旧名单由服务端按当前批准快照填充）。"""
+    kind: str = Field(pattern="^(add_author|remove_author|reorder|change_corresponding|affiliation_fix)$")
+    note: str = ""
+    reason: str = ""                     # 增删作者原因 / 通讯责任说明
+    target_user_id: int | None = None    # 新增作者若已绑定本地账号
+    target_name: str = ""
+    target_affiliation: str = ""
+    target_role: str = ""
+    order: list[str] = []                # reorder：有序姓名列表
+    add_role: str = "coauthor"           # add_author 拟授予角色
+    add_contribution: str = ""           # 贡献说明
+    add_corresponding_duty: str = ""     # 通讯责任说明
+    target_new_affiliation: str = ""     # 机构更正：新机构
+    supporting: str = ""                 # 证明资料摘要
+
+
+class PackageIssueIn(BaseModel):
+    note: str = ""
+    request_id: int | None = None        # 指定“立即发出”的单项请求
+
+
+class SignatureActionIn(BaseModel):
+    note: str = ""
+
+
+class SignatureRejectIn(BaseModel):
+    reason: str = Field(min_length=1)
+
+
+class PersonActionIn(BaseModel):
+    person_key: str
+    reason: str = ""
+
+
+class PackageApproveIn(BaseModel):
+    note: str = ""
+    restart_review: bool = False         # 编辑认定新增贡献改变正文，另要求新稿与新轮
+
+
+class PackageRevertIn(BaseModel):
+    reason: str = Field(min_length=1)
+
+
+class HandoffSubmitIn(BaseModel):
+    memo: str = ""
+
+
 class ResetIn(BaseModel):
     confirm: bool = False

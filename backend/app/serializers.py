@@ -162,6 +162,7 @@ def author_decision_dict(d: Decision, chief: User | None) -> dict:
 
 def author_manuscript_detail(db, m: Manuscript) -> dict:
     """作者工作台聚合：自己的稿件 + 逐份开放的意见 + 决定 + 准备稿 + 返修包。"""
+    from app import authorship
     rounds_out = []
     for rnd in m.rounds:
         reports_out = []
@@ -199,6 +200,8 @@ def author_manuscript_detail(db, m: Manuscript) -> dict:
     detail["decisions"] = decisions
     detail["prep_drafts"] = prep
     detail["revision_package"] = revision_package_author_dict(db, pkg) if pkg else None
+    # 署名：已批准名单与申请中名单分开呈现；作者自己的确认待办由路由以当前用户传入
+    detail["authorship"] = authorship.manuscript_authorship_view(db, m)
     detail["edit_logs"] = [
         {"id": e.id, "kind": e.kind, "note": e.note, "at": e.at}
         for e in db.query(ContentEditLog).filter(ContentEditLog.manuscript_id == m.id).order_by(ContentEditLog.id.desc()).all()
@@ -457,6 +460,7 @@ def round_editor_dict(db, rnd: ReviewRound) -> dict:
 
 
 def editor_manuscript_detail(db, m: Manuscript) -> dict:
+    from app import authorship
     editor = db.get(User, m.responsible_editor_id) if m.responsible_editor_id else None
     detail = manuscript_base(m)
     # 编辑可见作者实名身份表
@@ -466,6 +470,8 @@ def editor_manuscript_detail(db, m: Manuscript) -> dict:
         "institution": m.author_institution,
         "email": m.corresponding_email,
     }
+    # 署名变更：严格区分“已批准名单 / 申请中名单 / 确认包”
+    detail["authorship"] = authorship.manuscript_authorship_view(db, m)
     detail["responsible_editor"] = user_public(editor) if editor else None
     detail["content"] = m.current_content
     detail["recusals"] = [recusal_dict(e) for e in db.query(RecusalEntry).filter(RecusalEntry.manuscript_id == m.id).all()]

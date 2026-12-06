@@ -67,14 +67,7 @@ from app.models import (
     User,
 )
 from app.serializers import loads_json
-
-
-class WorkflowError(Exception):
-    def __init__(self, message: str, status: int = 400):
-        super().__init__(message)
-        self.message = message
-        self.status = status
-
+from app.errors import WorkflowError
 
 # 每轮一把进程内锁，串行化“计数→占席”，配合数据库部分唯一索引兜底跨进程/双提交
 _ROUND_LOCKS: dict[int, threading.Lock] = {}
@@ -135,6 +128,20 @@ def get_manuscript_or_404(db: Session, manuscript_id: int) -> Manuscript:
 def ensure_author_owns(m: Manuscript, user: User) -> None:
     if m.author_id != user.id:
         raise WorkflowError("只能操作本人投稿的稿件", 403)
+
+
+def ensure_author_side(db: Session, m: Manuscript, user: User) -> None:
+    """署名变更后仍有效的作者身份校验：被移出名单者不再取得后续作者区材料。
+    以“当前已批准名单”为准（含投稿人本人）；仅当稿件尚无正式快照时回退到投稿人。"""
+    from app import authorship
+    if user.role != "author":
+        raise WorkflowError("仅作者账号可访问作者区材料", 403)
+    if authorship.is_current_author(db, m, user):
+        return
+    raise WorkflowError(
+        "您已不在该稿件当前正式作者名单，不能再取得后续作者区材料；"
+        "旧下载链接须以当前批准名单重新核验身份权限", 403,
+    )
 
 
 def ensure_editor_owns(m: Manuscript, user: User) -> None:
@@ -830,7 +837,9 @@ def issue_decision(db: Session, rnd: ReviewRound, chief: User, payload) -> Decis
 # ---------------------------------------------------------------- 准备稿 / 逐点回复 / 正式返修
 
 def upsert_prep_draft(db: Session, m: Manuscript, user: User, payload, draft_id: int | None = None) -> PrepDraft:
-    ensure_author_owns(m, user)
+    from app import authorship
+    if user.role != "author" or not (m.author_id == user.id or authorship.is_current_author(db, m, user)):
+        raise WorkflowError("只有当前正式作者可保存准备稿", 403)
     now = iso_now(db)
     if draft_id:
         d = db.get(PrepDraft, draft_id)
@@ -859,11 +868,15 @@ def upsert_prep_draft(db: Session, m: Manuscript, user: User, payload, draft_id:
 
 
 def _get_own_package(db: Session, package_id: int, user: User) -> RevisionPackage:
+    from app import authorship
     pkg = db.get(RevisionPackage, package_id)
     if pkg is None:
         raise WorkflowError("返修包不存在", 404)
     m = get_manuscript_or_404(db, pkg.manuscript_id)
-    ensure_author_owns(m, user)
+    if not authorship.can_act_on_revision(db, m, user, pkg):
+        raise WorkflowError(
+            "返修办理人须为当前通讯作者或已交接的接收人；旧通讯作者如已不在名单则不能再办理", 403,
+        )
     if pkg.status != "draft":
         raise WorkflowError("返修包已正式提交，回复已归档", 409)
     return pkg

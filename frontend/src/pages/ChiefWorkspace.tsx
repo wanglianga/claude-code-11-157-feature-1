@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { get, post, errText, DECISION_LABELS, recommendLabel } from '../api'
 import { Banner, Button, Card, Empty, Loading, StatusPill, useAsync } from '../components/ui'
 import { DocText, FigureList } from '../components/Figures'
+import { ApprovedVsProposed } from '../components/Authorship'
 
 const DECISION_OPTIONS = [
   { v: 'accept', label: '接收', color: 'sel-changed' },
@@ -94,6 +95,16 @@ export default function ChiefWorkspace() {
           </select>
         </div>
       </Card>
+
+      {d.authorship && (
+        <Card title="主编可见：署名变更概览（只读）">
+          <Banner kind="info">署名变更由责任编辑按成包协议办理：编辑核查贡献与证明资料、确认包全员同意后批准生效；主编在此核对“已批准名单”与“申请中名单”，不把申请中的名单当作已批准。署名批准不等于内容通过。</Banner>
+          {d.authorship.open_package && (
+            <Banner kind="warn">正在办理的确认包 #{d.authorship.open_package.seq}：{d.authorship.open_package.status_label}；确认范围 {d.authorship.open_package.signature_scope_count} 人，尚未生效。</Banner>
+          )}
+        </Card>
+      )}
+      <ApprovedVsProposed authorship={d.authorship} />
 
       {!round ? <Card><Empty text="该稿尚无评审轮。" /></Card> : (
         <>
